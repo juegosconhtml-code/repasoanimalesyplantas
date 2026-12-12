@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trivial de la Naturaleza - 3º Primaria</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Configuración base y prevención absoluta de scroll */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #a7f3d0 0%, #bae6fd 50%, #fef08a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1, h2, h3, .font-title {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Contenedor principal adaptativo:
+       - En vertical: proporción 9:16 (16:9 vertical) ajustada al 100dvh sin desbordar.
+       - En horizontal (PC / tablet apaisado): ocupa 100vw x 100dvh completo en disposición panorámica. */
+    #app-shell {
+      position: relative;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      transition: all 0.25s ease;
+    }
+
+    /* Modo Vertical (Móvil 9:16 / 16:9 vertical) */
+    body.is-portrait #app-shell {
+      height: 100dvh;
+      width: min(100vw, calc(100dvh * 9 / 16));
+      border-radius: 0px;
+    }
+
+    @media (min-width: 520px) {
+      body.is-portrait #app-shell {
+        height: 96dvh;
+        width: calc(96dvh * 9 / 16);
+        border-radius: 28px;
+        border: 4px solid #ffffff;
+      }
+    }
+
+    /* Modo Horizontal (Portátil / Tablet horizontal / Escritorio) */
+    body.is-landscape #app-shell {
+      width: 100vw;
+      height: 100dvh;
+      max-width: 1600px;
+      border-radius: 0;
+    }
+
+    @media (min-width: 1024px) and (orientation: landscape) {
+      body.is-landscape #app-shell {
+        width: 96vw;
+        height: 94dvh;
+        border-radius: 28px;
+        border: 4px solid #ffffff;
+      }
+    }
+
+    /* Botones estilo juego infantil con relieve 3D */
+    .btn-game {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+    }
+
+    .option-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 #cbd5e1;
+    }
+    .option-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      background-color: #f0f9ff;
+    }
+    .option-card:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    /* Estados de respuesta */
+    .option-correct {
+      background-color: #dcfce7 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+      box-shadow: 0 4px 0 #16a34a !important;
+      animation: popBounce 0.4s ease;
+    }
+
+    .option-wrong {
+      background-color: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #7f1d1d !important;
+      box-shadow: 0 4px 0 #dc2626 !important;
+      animation: shakeHoriz 0.35s ease;
+    }
+
+    .option-dimmed {
+      opacity: 0.55;
+    }
+
+    @keyframes popBounce {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shakeHoriz {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .character-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* Ajustes de distribución interna en modo horizontal */
+    body.is-landscape #quiz-body {
+      display: grid;
+      grid-template-columns: 36% 64%;
+      gap: 1rem;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body.is-portrait #quiz-body {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Confeti ligero en canvas */
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+  </style>
+</head>
+<body class="is-portrait">
+
+  <div id="app-shell">
+    <!-- Canvas para confeti de celebración -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- BARRA SUPERIOR SIEMPRE VISIBLE (Controles de Voz, Sonido, Inicio y Marcador) -->
+    <header class="flex items-center justify-between px-3 py-2 sm:px-5 sm:py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 text-white shrink-0 z-20 shadow-md">
+      <div class="flex items-center gap-2">
+        <button id="btn-home" onclick="confirmReturnHome()" title="Volver al menú principal"
+          class="hidden btn-game bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+          <span>🏠</span>
+          <span class="hidden sm:inline">Menú</span>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl sm:text-2xl">🌿</span>
+          <span class="font-title font-bold text-sm sm:text-lg tracking-wide leading-tight">Trivial Naturaleza</span>
+        </div>
+      </div>
+
+      <!-- Controles de Accesibilidad (Lector de Voz y Efectos de Sonido) -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Repetir lectura de pregunta actual -->
+        <button id="btn-repeat-speech" onclick="repeatCurrentReading()" title="Volver a leer en voz alta"
+          class="hidden btn-game bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+          <span>🔁</span>
+          <span class="hidden md:inline">Leer</span>
+        </button>
+
+        <!-- Toggle Lector de Voz -->
+        <button id="btn-toggle-tts" onclick="toggleTTS()" title="Activar o desactivar lector de voz"
+          class="btn-game bg-white text-teal-800 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+          <span id="tts-icon">🗣️</span>
+          <span id="tts-label" class="font-extrabold">Voz: SÍ</span>
+        </button>
+
+        <!-- Toggle Efectos de Sonido -->
+        <button id="btn-toggle-sfx" onclick="toggleSFX()" title="Activar o desactivar sonidos"
+          class="btn-game bg-white text-teal-800 font-bold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+          <span id="sfx-icon">🔊</span>
+          <span id="sfx-label" class="font-extrabold">Sonido: SÍ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PANTALLA 1: MENÚ PRINCIPAL (Modo Examen + Modos Parciales) -->
+    <main id="screen-menu" class="flex-1 flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
+      <!-- Cabecera de bienvenida con los 3 personajes -->
+      <div class="bg-gradient-to-br from-amber-50 to-emerald-50 border-2 border-emerald-200 rounded-2xl p-2.5 sm:p-4 text-center shrink-0 shadow-sm">
+        <div class="flex justify-center items-center gap-3 sm:gap-6 mb-1">
+          <!-- Dora la tortuga -->
+          <div class="flex flex-col items-center">
+            <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center shadow-sm character-float">
+              <svg viewBox="0 0 64 64" class="w-9 h-9 sm:w-11 sm:h-11">
+                <ellipse cx="32" cy="36" rx="18" ry="14" fill="#65a30d" stroke="#365314" stroke-width="2.5"/>
+                <path d="M20 34 Q32 24 44 34" fill="none" stroke="#365314" stroke-width="2"/>
+                <path d="M24 27 L24 43 M40 27 L40 43 M32 22 L32 46" stroke="#365314" stroke-width="1.8"/>
+                <circle cx="51" cy="33" r="7" fill="#a3e635" stroke="#365314" stroke-width="2"/>
+                <circle cx="53" cy="31" r="1.5" fill="#1e293b"/>
+                <path d="M51 36 Q54 38 56 35" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="19" y="46" width="6" height="7" rx="3" fill="#84cc16" stroke="#365314" stroke-width="2"/>
+                <rect x="38" y="46" width="6" height="7" rx="3" fill="#84cc16" stroke="#365314" stroke-width="2"/>
+              </svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-extrabold text-emerald-800 mt-0.5">Dora</span>
+          </div>
+
+          <!-- Limoncete -->
+          <div class="flex flex-col items-center">
+            <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-yellow-100 border-2 border-yellow-400 flex items-center justify-center shadow-sm character-float" style="animation-delay: 0.4s;">
+              <svg viewBox="0 0 64 64" class="w-9 h-9 sm:w-11 sm:h-11">
+                <ellipse cx="32" cy="34" rx="16" ry="19" fill="#facc15" stroke="#ca8a04" stroke-width="2.5"/>
+                <ellipse cx="32" cy="14" rx="5" ry="3" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+                <ellipse cx="32" cy="54" rx="4" ry="2.5" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+                <!-- Sombrero huertano -->
+                <ellipse cx="32" cy="19" rx="18" ry="4" fill="#d97706"/>
+                <rect x="23" y="13" width="18" height="6" rx="2" fill="#f59e0b"/>
+                <circle cx="27" cy="31" r="2.2" fill="#1e293b"/>
+                <circle cx="37" cy="31" r="2.2" fill="#1e293b"/>
+                <path d="M26 39 Q32 45 38 39" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-extrabold text-amber-800 mt-0.5">Limoncete</span>
+          </div>
+
+          <!-- Ñorita -->
+          <div class="flex flex-col items-center">
+            <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-red-100 border-2 border-red-400 flex items-center justify-center shadow-sm character-float" style="animation-delay: 0.8s;">
+              <svg viewBox="0 0 64 64" class="w-9 h-9 sm:w-11 sm:h-11">
+                <circle cx="32" cy="36" r="16" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+                <path d="M32 20 Q34 11 40 12" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+                <ellipse cx="32" cy="21" rx="7" ry="2.5" fill="#16a34a"/>
+                <circle cx="27" cy="34" r="2.2" fill="#ffffff"/>
+                <circle cx="37" cy="34" r="2.2" fill="#ffffff"/>
+                <circle cx="27" cy="34" r="1.1" fill="#1e293b"/>
+                <circle cx="37" cy="34" r="1.1" fill="#1e293b"/>
+                <path d="M27 41 Q32 46 37 41" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-extrabold text-red-800 mt-0.5">Ñorita</span>
+          </div>
+        </div>
+
+        <h1 class="font-title text-lg sm:text-2xl font-bold text-slate-800 leading-tight">
+          ¡Aventura de Animales y Plantas!
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+          Elige el <span class="text-amber-700 font-extrabold">Modo Examen</span> o repasa por temas con los <span class="text-emerald-700 font-extrabold">Modos Parciales</span>.
+        </p>
+      </div>
+
+      <!-- Contenedor de modos de juego -->
+      <div id="menu-modes-container" class="flex-1 flex flex-col justify-center gap-2 sm:gap-3 my-2 overflow-hidden">
+        <!-- Botón destacado: MODO EXAMEN -->
+        <button onclick="startGame('exam')"
+          class="btn-game w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-900 border-2 border-amber-600 rounded-2xl p-3 sm:p-4 flex items-center justify-between cursor-pointer shrink-0">
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-2xl sm:text-4xl bg-white/80 p-2 rounded-xl shadow-inner">🏆</span>
+            <div>
+              <div class="font-title font-bold text-base sm:text-xl text-slate-900 leading-tight">
+                MODO EXAMEN COMPLETO
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-amber-950">
+                Todas las preguntas mezcladas (<span id="total-exam-count">30</span> preguntas) • Nota sobre 10
+              </div>
+            </div>
+          </div>
+          <span class="bg-slate-900 text-amber-300 font-title font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl shrink-0">
+            ¡JUGAR! ▶
+          </span>
+        </button>
+
+        <!-- Separador Modos Parciales -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="h-0.5 flex-1 bg-slate-200 rounded"></div>
+          <span class="font-title text-xs sm:text-sm font-bold uppercase tracking-wider text-teal-800 bg-teal-100 px-3 py-0.5 rounded-full">
+            📚 Modos Parciales (Repaso por temas)
+          </span>
+          <div class="h-0.5 flex-1 bg-slate-200 rounded"></div>
+        </div>
+
+        <!-- Rejilla de 5 Modos Parciales -->
+        <div id="partial-modes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 flex-1 content-center">
+          <button onclick="startGame('alimentacion_nacimiento')"
+            class="btn-game bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-400 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 text-left cursor-pointer">
+            <span class="text-2xl sm:text-3xl bg-emerald-200/70 p-1.5 rounded-xl shrink-0">🦁</span>
+            <div class="min-w-0">
+              <div class="font-title font-bold text-sm sm:text-base text-emerald-950 truncate">1. Alimentación y Nacimiento</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-emerald-700 truncate">Carnívoros, herbívoros, ovíparos, vivíparos...</div>
+            </div>
+          </button>
+
+          <button onclick="startGame('vertebrados_invertebrados')"
+            class="btn-game bg-sky-50 hover:bg-sky-100 border-2 border-sky-400 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 text-left cursor-pointer">
+            <span class="text-2xl sm:text-3xl bg-sky-200/70 p-1.5 rounded-xl shrink-0">🦴</span>
+            <div class="min-w-0">
+              <div class="font-title font-bold text-sm sm:text-base text-sky-950 truncate">2. Vertebrados e Invertebrados</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-sky-700 truncate">Con huesos y columna o sin huesos</div>
+            </div>
+          </button>
+
+          <button onclick="startGame('mamiferos_aves_reptiles')"
+            class="btn-game bg-purple-50 hover:bg-purple-100 border-2 border-purple-400 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 text-left cursor-pointer">
+            <span class="text-2xl sm:text-3xl bg-purple-200/70 p-1.5 rounded-xl shrink-0">🦅</span>
+            <div class="min-w-0">
+              <div class="font-title font-bold text-sm sm:text-base text-purple-950 truncate">3. Mamíferos, Aves y Reptiles</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-purple-700 truncate">Pelo, plumas, pico, escamas y sangre</div>
+            </div>
+          </button>
+
+          <button onclick="startGame('peces_anfibios')"
+            class="btn-game bg-cyan-50 hover:bg-cyan-100 border-2 border-cyan-400 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 text-left cursor-pointer">
+            <span class="text-2xl sm:text-3xl bg-cyan-200/70 p-1.5 rounded-xl shrink-0">🐸</span>
+            <div class="min-w-0">
+              <div class="font-title font-bold text-sm sm:text-base text-cyan-950 truncate">4. Peces y Anfibios</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-cyan-700 truncate">Aletas, metamorfosis, piel húmeda...</div>
+            </div>
+          </button>
+
+          <button onclick="startGame('plantas_fotosintesis')"
+            class="btn-game sm:col-span-2 bg-rose-50 hover:bg-rose-100 border-2 border-rose-400 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 text-left cursor-pointer">
+            <span class="text-2xl sm:text-3xl bg-rose-200/70 p-1.5 rounded-xl shrink-0">🌻</span>
+            <div class="min-w-0">
+              <div class="font-title font-bold text-sm sm:text-base text-rose-950 truncate">5. Las Plantas y la Fotosíntesis</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-rose-700 truncate">Partes de la planta, hierba, arbusto, árbol y fotosíntesis</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pie informativo -->
+      <div class="text-center text-[11px] sm:text-xs font-bold text-slate-500 shrink-0">
+        Ciencias de la Naturaleza • 3º de Primaria • Unidad 2
+      </div>
+    </main>
+
+    <!-- PANTALLA 2: ÁREA DE JUEGO (Se adapta automáticamente a Vertical 9:16 o Horizontal 2 columnas) -->
+    <section id="screen-quiz" class="hidden flex-1 p-2.5 sm:p-4 overflow-hidden">
+      <div id="quiz-body">
+
+        <!-- COLUMNA IZQUIERDA (en horizontal) / CABECERA SUPERIOR (en vertical): Personaje, Progreso y Puntos -->
+        <div id="quiz-sidebar" class="flex flex-col justify-between bg-gradient-to-b from-teal-50 to-emerald-50 border-2 border-teal-200 rounded-2xl p-2.5 sm:p-4 shrink-0 mb-2 landscape:mb-0">
+          <!-- Fila superior de estado: Modo, Puntos y Racha -->
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-2">
+              <span id="badge-mode" class="bg-teal-600 text-white text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full truncate">
+                Modo Examen
+              </span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="badge-streak" class="hidden bg-orange-500 text-white text-[11px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full">
+                  🔥 x2
+                </span>
+                <span class="bg-amber-400 text-amber-950 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full shadow-xs">
+                  ⭐ <span id="score-display">0</span> pts
+                </span>
+              </div>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="w-full">
+              <div class="flex justify-between text-[11px] sm:text-xs font-extrabold text-slate-600 mb-1">
+                <span>Pregunta <span id="q-current">1</span> de <span id="q-total">10</span></span>
+                <span id="q-percent">0%</span>
+              </div>
+              <div class="w-full h-2.5 sm:h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personaje guía dinámico + bocadillo de ánimo -->
+          <div class="flex landscape:flex-col items-center justify-center gap-2.5 sm:gap-3 my-1 landscape:my-auto">
+            <div id="guide-avatar" class="w-14 h-14 sm:w-20 sm:h-20 landscape:w-24 landscape:h-24 rounded-full bg-white border-3 border-emerald-400 flex items-center justify-center shadow-md shrink-0 character-float">
+              <!-- SVG dinámico inyectado por JS -->
+            </div>
+            <div class="bg-white border-2 border-emerald-200 rounded-xl p-2 sm:p-2.5 text-left landscape:text-center shadow-xs flex-1 landscape:flex-initial">
+              <div id="guide-name" class="font-title font-bold text-xs sm:text-sm text-emerald-800">Dora la Tortuga</div>
+              <p id="guide-speech" class="text-[11px] sm:text-xs text-slate-600 font-semibold leading-snug">
+                ¡Lee con atención y elige la respuesta correcta!
+              </p>
+            </div>
+          </div>
+
+          <!-- Botón Siguiente (Visible en sidebar en horizontal o abajo en vertical tras responder) -->
+          <div id="next-btn-desktop-slot" class="hidden landscape:block">
+            <button id="btn-next-landscape" onclick="nextQuestion()" disabled
+              class="btn-game w-full py-3 rounded-xl font-title font-bold text-base bg-slate-300 text-slate-500 cursor-not-allowed transition-all">
+              Elige una opción 👆
+            </button>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA (en horizontal) / ZONA INFERIOR (en vertical): Pregunta, Opciones y Feedback -->
+        <div id="quiz-main-area" class="flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+          <!-- Tarjeta de la Pregunta -->
+          <div class="bg-white border-2 border-sky-300 rounded-2xl p-3 sm:p-4 shadow-sm shrink-0 flex items-center gap-2.5 sm:gap-3">
+            <div id="question-emoji" class="text-3xl sm:text-4xl bg-sky-50 border border-sky-200 p-2 rounded-xl shrink-0">
+              🐢
+            </div>
+            <h2 id="question-text" class="font-title font-bold text-base sm:text-xl landscape:text-2xl text-slate-800 leading-snug">
+              Cargando pregunta...
+            </h2>
+          </div>
+
+          <!-- Rejilla de 4 Opciones de Respuesta -->
+          <div id="options-grid" class="grid grid-cols-1 landscape:grid-cols-2 gap-2 sm:gap-3 my-2 flex-1 content-center min-h-0">
+            <!-- Botones A, B, C, D generados dinámicamente -->
+          </div>
+
+          <!-- Caja de Explicación Educativa + Botón Siguiente (en móvil/vertical) -->
+          <div id="feedback-bar" class="shrink-0">
+            <div id="feedback-box" class="hidden rounded-2xl p-2.5 sm:p-3 border-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="feedback-icon" class="text-2xl shrink-0">🎉</span>
+                <div class="min-w-0">
+                  <div id="feedback-title" class="font-title font-bold text-xs sm:text-sm leading-tight">¡Muy bien!</div>
+                  <p id="feedback-explanation" class="text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2"></p>
+                </div>
+              </div>
+              <button id="btn-next-portrait" onclick="nextQuestion()"
+                class="landscape:hidden btn-game bg-teal-600 hover:bg-teal-500 text-white font-title font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shrink-0 cursor-pointer">
+                Siguiente ▶
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PANTALLA 3: RESULTADOS FINALES Y DIPLOMA -->
+    <section id="screen-results" class="hidden flex-1 flex flex-col justify-between items-center p-4 sm:p-6 text-center overflow-hidden">
+      <div class="w-full max-w-xl flex-1 flex flex-col justify-center items-center gap-2.5 sm:gap-4">
+        <div id="result-medal" class="text-5xl sm:text-7xl character-float">🥇</div>
+        <h2 id="result-title" class="font-title font-bold text-2xl sm:text-3xl text-slate-800">
+          ¡Enhorabuena, explorador!
+        </h2>
+        <p id="result-subtitle" class="text-xs sm:text-base font-bold text-slate-600">
+          Has completado el repaso de la Unidad 2.
+        </p>
+
+        <!-- Tarjetas de estadísticas -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 w-full my-1">
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-2.5 sm:p-4">
+            <div class="text-xs sm:text-sm font-bold text-emerald-700">Aciertos</div>
+            <div id="stat-correct" class="font-title font-bold text-xl sm:text-3xl text-emerald-900">0/0</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-2.5 sm:p-4">
+            <div class="text-xs sm:text-sm font-bold text-amber-700">Nota Final</div>
+            <div id="stat-grade" class="font-title font-bold text-xl sm:text-3xl text-amber-900">0.0</div>
+          </div>
+          <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-2.5 sm:p-4">
+            <div class="text-xs sm:text-sm font-bold text-sky-700">Puntos</div>
+            <div id="stat-points" class="font-title font-bold text-xl sm:text-3xl text-sky-900">0</div>
+          </div>
+        </div>
+
+        <!-- Mensaje de los personajes -->
+        <div class="bg-teal-50 border-2 border-teal-200 rounded-2xl p-3 sm:p-4 w-full text-xs sm:text-sm font-bold text-teal-900">
+          🐢 Dora, 🍋 Limoncete y 🌶️ Ñorita te felicitan por tu esfuerzo estudiando los animales y las plantas.
+        </div>
+      </div>
+
+      <!-- Botones finales -->
+      <div class="flex flex-col sm:flex-row gap-2.5 w-full max-w-xl shrink-0">
+        <button onclick="restartSameMode()"
+          class="btn-game flex-1 bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 font-title font-bold text-sm sm:text-base py-3 px-4 rounded-2xl cursor-pointer">
+          🔄 Repetir este modo
+        </button>
+        <button onclick="goHome()"
+          class="btn-game flex-1 bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-700 font-title font-bold text-sm sm:text-base py-3 px-4 rounded-2xl cursor-pointer">
+          🏠 Elegir otro tema
+        </button>
+      </div>
+    </section>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin usar confirm() ni alert()) -->
+    <div id="custom-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white border-4 border-teal-400 rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl">
+        <div class="text-4xl mb-2">🐢</div>
+        <h3 class="font-title font-bold text-xl text-slate-800 mb-1">¿Volver al menú?</h3>
+        <p class="text-sm font-semibold text-slate-600 mb-4">Si sales ahora perderás el progreso de esta partida.</p>
+        <div class="flex gap-2.5">
+          <button onclick="closeModal()" class="btn-game flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-title font-bold py-2.5 rounded-xl cursor-pointer">
+            Seguir jugando
+          </button>
+          <button onclick="closeModal(); goHome();" class="btn-game flex-1 bg-rose-500 hover:bg-rose-400 text-white font-title font-bold py-2.5 rounded-xl cursor-pointer">
+            Sí, salir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. BANCO DE PREGUNTAS (3º DE PRIMARIA - UNIDAD 2: ANIMALES Y PLANTAS)
+       Estricto cumplimiento de reglas:
+       - SIN preguntas de tipos de árboles / hoja perenne / hoja caduca.
+       - SIN preguntas de tipos de respiración (pulmones, branquias, piel, tráqueas).
+       - SIN preguntas de elementos/ingredientes de la fotosíntesis (solo concepto).
+       ========================================================================= */
+    const QUESTION_BANK = [
+      // --- BLOQUE 1: ALIMENTACIÓN Y NACIMIENTO ---
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🦁',
+        question: '¿Cómo se llaman los animales que se alimentan solo de otros animales, como el león o el lobo?',
+        options: ['Carnívoros', 'Herbívoros', 'Omnívoros', 'Vivíparos'],
+        correct: 0,
+        explanation: '¡Exacto! Los carnívoros cazan y comen otros animales, como el león, el gato, el águila o el lobo.'
+      },
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🐐',
+        question: 'Las cabras, los conejos y las vacas comen hojas, frutas y raíces. ¿Qué tipo de animales son?',
+        options: ['Herbívoros', 'Carnívoros', 'Omnívoros', 'Ovíparos'],
+        correct: 0,
+        explanation: '¡Muy bien! Los herbívoros se alimentan únicamente de plantas.'
+      },
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🐻',
+        question: 'Las personas, el oso pardo y el jabalí comen tanto plantas como otros animales. ¿Cómo se llaman?',
+        options: ['Omnívoros', 'Herbívoros', 'Carnívoros', 'Ovovivíparos'],
+        correct: 0,
+        explanation: '¡Genial! Los omnívoros comen de todo: plantas y también otros animales.'
+      },
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🥚',
+        question: '¿Cómo se llaman los animales cuyas crías nacen de un huevo que pone su madre, como la gallina?',
+        options: ['Ovíparos', 'Vivíparos', 'Ovovivíparos', 'Mamíferos'],
+        correct: 0,
+        explanation: '¡Correcto! Los ovíparos nacen de un huevo fuera del cuerpo de su madre.'
+      },
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🤰',
+        question: 'Las personas antes de nacer estamos en la barriga de mamá. Por eso decimos que somos...',
+        options: ['Vivíparos', 'Ovíparos', 'Ovovivíparos', 'Invertebrados'],
+        correct: 0,
+        explanation: '¡Así es! Los animales vivíparos nacen directamente del vientre de su madre.'
+      },
+      {
+        topic: 'alimentacion_nacimiento',
+        topicLabel: 'Alimentación y Nacimiento',
+        character: 'dora',
+        emoji: '🦈',
+        question: '¿Cómo nacen los animales ovovivíparos, como el tiburón blanco?',
+        options: [
+          'De un huevo que se queda dentro de la tripa de la madre hasta nacer',
+          'De un huevo que la madre pone en un nido de ramas',
+          'Sin huevo, directamente del vientre como las personas',
+          'De una semilla plantada en el fondo del mar'
+        ],
+        correct: 0,
+        explanation: '¡Increíble pero cierto! En los ovovivíparos el huevo se guarda dentro de la tripa de la madre hasta que el bebé rompe el cascarón.'
+      },
+
+      // --- BLOQUE 2: VERTEBRADOS E INVERTEBRADOS ---
+      {
+        topic: 'vertebrados_invertebrados',
+        topicLabel: 'Vertebrados e Invertebrados',
+        character: 'dora',
+        emoji: '🦴',
+        question: '¿Qué tienen en común todos los animales vertebrados?',
+        options: [
+          'Tienen huesos y columna vertebral',
+          'No tienen ningún hueso en su cuerpo',
+          'Todos tienen el cuerpo cubierto de pelo',
+          'Todos viven debajo del agua'
+        ],
+        correct: 0,
+        explanation: '¡Muy bien! Todos los vertebrados tienen un esqueleto interno con huesos y columna vertebral.'
+      },
+      {
+        topic: 'vertebrados_invertebrados',
+        topicLabel: 'Vertebrados e Invertebrados',
+        character: 'dora',
+        emoji: '🐌',
+        question: '¿Cuál de estos grupos está formado solo por animales INVERTEBRADOS (sin huesos)?',
+        options: [
+          'Caracol, medusa, araña y lombriz',
+          'Perro, gato, rana y lagartija',
+          'Pez, gallina, vaca y tortuga',
+          'Humanos, delfín, águila y sapo'
+        ],
+        correct: 0,
+        explanation: '¡Perfecto! El caracol, la medusa, la araña y la lombriz no tienen huesos, son invertebrados.'
+      },
+      {
+        topic: 'vertebrados_invertebrados',
+        topicLabel: 'Vertebrados e Invertebrados',
+        character: 'limoncete',
+        emoji: '🦎',
+        question: '¿Cuál de estos animales SÍ es un vertebrado porque tiene huesos?',
+        options: ['La lagartija', 'El saltamontes', 'El pulpo', 'La hormiga'],
+        correct: 0,
+        explanation: '¡Acertaste! La lagartija es un reptil vertebrado y tiene esqueleto con huesos.'
+      },
+      {
+        topic: 'vertebrados_invertebrados',
+        topicLabel: 'Vertebrados e Invertebrados',
+        character: 'limoncete',
+        emoji: '🖐️',
+        question: '¿En cuántos grandes grupos se dividen los animales vertebrados?',
+        options: [
+          'En 5: mamíferos, aves, reptiles, peces y anfibios',
+          'En 3: hierbas, arbustos y árboles',
+          'En 2: carnívoros y herbívoros',
+          'En 4: insectos, arañas, caracoles y medusas'
+        ],
+        correct: 0,
+        explanation: '¡Acho, qué bien! Los vertebrados son 5 grupos: mamíferos, aves, reptiles, peces y anfibios.'
+      },
+
+      // --- BLOQUE 3: MAMÍFEROS, AVES Y REPTILES ---
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '🐬',
+        question: '¿De dónde viene el nombre del grupo de los MAMÍFEROS?',
+        options: [
+          'De que las crías toman leche materna de las mamas de su madre',
+          'De que todos viven en el mar',
+          'De que nacen de huevos muy grandes',
+          'De que tienen el cuerpo cubierto de plumas'
+        ],
+        correct: 0,
+        explanation: '¡Exacto! Las crías de los mamíferos beben la leche que produce su madre.'
+      },
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '🦇',
+        question: '¿Cuál de estos animales es un mamífero aunque pueda volar?',
+        options: ['El murciélago', 'El pingüino', 'El avestruz', 'La urraca'],
+        correct: 0,
+        explanation: '¡Muy bien! El murciélago tiene pelo, es vivíparo y toma leche materna: ¡es un mamífero!'
+      },
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '🐧',
+        question: '¿Qué características tienen TODAS las aves?',
+        options: [
+          'Son ovíparas, tienen plumas, pico, alas y dos patas',
+          'Tienen dientes, pelo y cuatro patas',
+          'Son vivíparas y tienen escamas duras',
+          'Tienen la piel desnuda y húmeda'
+        ],
+        correct: 0,
+        explanation: '¡Genial! Todas las aves nacen de huevos, tienen plumas, pico sin dientes, alas y dos patas (aunque el pingüino o el avestruz no vuelen).'
+      },
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '🐊',
+        question: '¿Cómo tienen cubierto el cuerpo los reptiles, como el cocodrilo o la serpiente?',
+        options: [
+          'De escamas duras para protegerse (y algunos tienen caparazón)',
+          'De plumas suaves de colores',
+          'De pelo largo para abrigarse',
+          'De piel desnuda que siempre debe estar mojada'
+        ],
+        correct: 0,
+        explanation: '¡Correcto! Los reptiles tienen escamas duras, y algunos como las tortugas tienen caparazón.'
+      },
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '☀️',
+        question: '¿Por qué los reptiles necesitan tomar el sol para tener energía?',
+        options: [
+          'Porque son de sangre fría y su cuerpo no produce calor propio',
+          'Porque hacen la fotosíntesis como las plantas',
+          'Porque son de sangre caliente como los mamíferos',
+          'Porque quieren secar sus plumas'
+        ],
+        correct: 0,
+        explanation: '¡Muy bien! Los reptiles son animales de sangre fría y necesitan el calor del sol.'
+      },
+      {
+        topic: 'mamiferos_aves_reptiles',
+        topicLabel: 'Mamíferos, Aves y Reptiles',
+        character: 'limoncete',
+        emoji: '🐍',
+        question: '¿Cómo se desplazan los reptiles?',
+        options: [
+          'Reptando: con patas muy cortas pegados al suelo o arrastrándose sin patas',
+          'Volando con dos alas y plumas',
+          'Nadando siempre con aletas en los ríos',
+          'Saltando con cuatro patas largas y piel mojada'
+        ],
+        correct: 0,
+        explanation: '¡Así es! Por eso se llaman reptiles, porque se desplazan reptando por el suelo.'
+      },
+
+      // --- BLOQUE 4: PECES Y ANFIBIOS ---
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '🐠',
+        question: '¿Qué usan los peces en lugar de brazos y patas para nadar y girar en el agua?',
+        options: ['Sus aletas y su cola', 'Sus alas y plumas', 'Cuatro patas cortas', 'Un caparazón duro'],
+        correct: 0,
+        explanation: '¡Estupendo! Los peces tienen aletas y cola para moverse por ríos, lagos, mares y océanos.'
+      },
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '🐴',
+        question: '¿Qué pez tan especial es todo un símbolo del Mar Menor y cambia de color para camuflarse?',
+        options: ['El caballito de mar', 'El tiburón blanco', 'La rana verde', 'La salamandra'],
+        correct: 0,
+        explanation: '¡Acho, qué orgullo! El caballito de mar es un pez muy especial y símbolo del Mar Menor.'
+      },
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '🐟',
+        question: '¿Cómo es el cuerpo de los peces y su temperatura?',
+        options: [
+          'Tienen escamas brillantes y resbaladizas, y son de sangre fría',
+          'Tienen pelo y son de sangre caliente',
+          'Tienen piel desnuda y son vivíparos',
+          'Tienen plumas y ponen huevos en los árboles'
+        ],
+        correct: 0,
+        explanation: '¡Exacto! Los peces tienen escamas brillantes y resbaladizas, nacen de huevos y son de sangre fría.'
+      },
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '🐸',
+        question: '¿Qué gran cambio sufren los anfibios (como la rana) desde que nacen hasta que crecen?',
+        options: [
+          'La metamorfosis: nacen como renacuajos con cola y luego les salen 4 patas',
+          'Les salen plumas y aprenden a volar',
+          'Les crece un caparazón duro en la espalda',
+          'No cambian nada, nacen exactamente iguales que sus padres'
+        ],
+        correct: 0,
+        explanation: '¡Genial! Los anfibios sufren metamorfosis: de renacuajos acuáticos pasan a tener cuatro patas.'
+      },
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '💧',
+        question: '¿Cómo es la piel de los anfibios (ranas, sapos y salamandras)?',
+        options: [
+          'Piel desnuda, fina y siempre húmeda',
+          'Cubierta de escamas duras y secas',
+          'Cubierta de pelo espeso',
+          'Cubierta de plumas impermeables'
+        ],
+        correct: 0,
+        explanation: '¡Muy bien! Los anfibios no tienen pelo, plumas ni escamas: tienen la piel desnuda y húmeda.'
+      },
+      {
+        topic: 'peces_anfibios',
+        topicLabel: 'Peces y Anfibios',
+        character: 'limoncete',
+        emoji: '🏞️',
+        question: '¿Dónde viven los anfibios y cómo nacen?',
+        options: [
+          'Viven en el agua y en la tierra húmeda, y nacen de huevos blandos en el agua',
+          'Viven solo en el desierto y son vivíparos',
+          'Viven solo en el fondo del océano',
+          'Viven en nidos en lo alto de los árboles'
+        ],
+        correct: 0,
+        explanation: '¡Correcto! Necesitan vivir cerca de ríos o charcas y ponen sus huevos blandos en el agua.'
+      },
+
+      // --- BLOQUE 5: LAS PLANTAS Y LA FOTOSÍNTESIS (Sin tipos de árboles ni ingredientes de fotosíntesis) ---
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌱',
+        question: '¿Qué parte de la planta está bajo tierra y absorbe el agua y los minerales del suelo?',
+        options: ['Las raíces', 'Las flores', 'Los frutos', 'Las hojas'],
+        correct: 0,
+        explanation: '¡Muy bien! Las raíces sujetan la planta al suelo y absorben el agua y los minerales.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌿',
+        question: '¿Cuál es la función principal del TALLO de una planta?',
+        options: [
+          'Soportar el peso de la planta',
+          'Proteger las semillas en su interior',
+          'Ayudar en la reproducción con pétalos de colores',
+          'Absorber el agua de debajo de la tierra'
+        ],
+        correct: 0,
+        explanation: '¡Exacto! El tallo sostiene las hojas, flores y frutos soportando el peso de la planta.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌸',
+        question: '¿Para qué sirven las FLORES y los FRUTOS en una planta?',
+        options: [
+          'Las flores ayudan en la reproducción y los frutos protegen las semillas',
+          'Las flores sujetan la planta al suelo y los frutos hacen la fotosíntesis',
+          'Las flores absorben agua y los frutos soportan el peso',
+          'No tienen ninguna función en la planta'
+        ],
+        correct: 0,
+        explanation: '¡Estupendo! Las flores ayudan en la reproducción y los frutos guardan y protegen las semillas.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🍃',
+        question: '¿En qué parte de la planta se realiza la fotosíntesis?',
+        options: ['En las hojas', 'En las raíces', 'En las semillas', 'Debajo de la tierra'],
+        correct: 0,
+        explanation: '¡Así es! Las hojas son como la cocina de la planta donde se realiza la fotosíntesis.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌾',
+        question: '¿Cómo son las HIERBAS?',
+        options: [
+          'Plantas pequeñas con el tallo fino, blando y verde que se dobla fácilmente',
+          'Plantas muy grandes con un tronco grueso y duro',
+          'Plantas con tronco leñoso y ramas muy altas',
+          'Animales invertebrados de color verde'
+        ],
+        correct: 0,
+        explanation: '¡Correcto! Las hierbas tienen el tallo fino, blando y verde.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌳',
+        question: '¿En qué se diferencian los ARBUSTOS de los ÁRBOLES?',
+        options: [
+          'Los arbustos tienen el tallo leñoso corto con ramas cerca del suelo, y los árboles tienen tronco grueso con ramas altas',
+          'Los arbustos tienen el tallo blando y verde, y los árboles no tienen tallo',
+          'Los árboles son más pequeños que las hierbas',
+          'Los arbustos no tienen raíces ni hojas'
+        ],
+        correct: 0,
+        explanation: '¡Genial! Ambos tienen tallo duro y leñoso, pero en los arbustos es corto y las ramas salen cerca del suelo.'
+      },
+      {
+        topic: 'plantas_fotosintesis',
+        topicLabel: 'Las Plantas y Fotosíntesis',
+        character: 'norita',
+        emoji: '🌞',
+        question: '¿Qué significa el concepto de FOTOSÍNTESIS?',
+        options: [
+          'Es el proceso con el que las plantas fabrican o elaboran su propio alimento',
+          'Es el cambio de forma de los renacuajos al convertirse en ranas',
+          'Es la forma en la que los reptiles se arrastran por el suelo',
+          'Es cuando un animal nace de un huevo dentro de su madre'
+        ],
+        correct: 0,
+        explanation: '¡Bravo! La fotosíntesis es el proceso mediante el cual las plantas elaboran su propio alimento.'
+      }
+    ];
+
+    /* =========================================================================
+       2. PERSONAJES SVG Y ESTADO GLOBAL DEL JUEGO
+       ========================================================================= */
+    const CHARACTERS = {
+      dora: {
+        name: 'Dora la Tortuga Mora',
+        svg: `<svg viewBox="0 0 64 64" class="w-11 h-11 sm:w-14 sm:h-14 landscape:w-16 landscape:h-16">
+          <ellipse cx="32" cy="36" rx="18" ry="14" fill="#65a30d" stroke="#365314" stroke-width="2.5"/>
+          <path d="M20 34 Q32 24 44 34" fill="none" stroke="#365314" stroke-width="2"/>
+          <path d="M24 27 L24 43 M40 27 L40 43 M32 22 L32 46" stroke="#365314" stroke-width="1.8"/>
+          <circle cx="51" cy="33" r="7" fill="#a3e635" stroke="#365314" stroke-width="2"/>
+          <circle cx="53" cy="31" r="1.5" fill="#1e293b"/>
+          <path d="M51 36 Q54 38 56 35" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="19" y="46" width="6" height="7" rx="3" fill="#84cc16" stroke="#365314" stroke-width="2"/>
+          <rect x="38" y="46" width="6" height="7" rx="3" fill="#84cc16" stroke="#365314" stroke-width="2"/>
+        </svg>`
+      },
+      limoncete: {
+        name: 'Limoncete el Explorador',
+        svg: `<svg viewBox="0 0 64 64" class="w-11 h-11 sm:w-14 sm:h-14 landscape:w-16 landscape:h-16">
+          <ellipse cx="32" cy="34" rx="16" ry="19" fill="#facc15" stroke="#ca8a04" stroke-width="2.5"/>
+          <ellipse cx="32" cy="14" rx="5" ry="3" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+          <ellipse cx="32" cy="54" rx="4" ry="2.5" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+          <ellipse cx="32" cy="19" rx="18" ry="4" fill="#d97706"/>
+          <rect x="23" y="13" width="18" height="6" rx="2" fill="#f59e0b"/>
+          <circle cx="27" cy="31" r="2.2" fill="#1e293b"/>
+          <circle cx="37" cy="31" r="2.2" fill="#1e293b"/>
+          <path d="M26 39 Q32 45 38 39" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`
+      },
+      norita: {
+        name: 'Ñorita la Botánica',
+        svg: `<svg viewBox="0 0 64 64" class="w-11 h-11 sm:w-14 sm:h-14 landscape:w-16 landscape:h-16">
+          <circle cx="32" cy="36" r="16" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+          <path d="M32 20 Q34 11 40 12" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="32" cy="21" rx="7" ry="2.5" fill="#16a34a"/>
+          <circle cx="27" cy="34" r="2.2" fill="#ffffff"/>
+          <circle cx="37" cy="34" r="2.2" fill="#ffffff"/>
+          <circle cx="27" cy="34" r="1.1" fill="#1e293b"/>
+          <circle cx="37" cy="34" r="1.1" fill="#1e293b"/>
+          <path d="M27 41 Q32 46 37 41" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`
+      }
+    };
+
+    let state = {
+      mode: 'exam',
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      streak: 0,
+      answered: false,
+      currentShuffledOptions: [],
+      ttsEnabled: true,
+      sfxEnabled: true
+    };
+
+    /* =========================================================================
+       3. DETECCIÓN INTELIGENTE DE ORIENTACIÓN (16:9 Vertical vs Horizontal)
+       ========================================================================= */
+    function updateOrientationLayout() {
+      const isLandscape = window.innerWidth > window.innerHeight && window.innerWidth >= 600;
+      if (isLandscape) {
+        document.body.classList.remove('is-portrait');
+        document.body.classList.add('is-landscape');
+      } else {
+        document.body.classList.remove('is-landscape');
+        document.body.classList.add('is-portrait');
+      }
+      resizeConfettiCanvas();
+    }
+
+    window.addEventListener('resize', updateOrientationLayout);
+    window.addEventListener('orientationchange', updateOrientationLayout);
+
+    /* =========================================================================
+       4. MOTOR DE EFECTOS DE SONIDO (Web Audio API - Sin URLs externas)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!state.sfxEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'correct') {
+          // Arpegio alegre Do-Mi-Sol-Do
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.18, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.26);
+          });
+        } else if (type === 'wrong') {
+          // Dos tonos suaves descendentes
+          const notes = [330, 246.94];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.1, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.22);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.23);
+          });
+        } else if (type === 'finish') {
+          const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+          const times = [0, 0.1, 0.2, 0.32, 0.48, 0.62];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + times[i]);
+            gain.gain.setValueAtTime(0.2, now + times[i]);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + times[i]);
+            osc.stop(now + times[i] + 0.36);
+          });
+        }
+      } catch (e) {
+        // Ignorar si el navegador bloquea audio antes de interacción
+      }
+    }
+
+    function toggleSFX() {
+      state.sfxEnabled = !state.sfxEnabled;
+      const icon = document.getElementById('sfx-icon');
+      const label = document.getElementById('sfx-label');
+      const btn = document.getElementById('btn-toggle-sfx');
+      if (state.sfxEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = 'Sonido: SÍ';
+        btn.classList.remove('bg-slate-200', 'text-slate-500');
+        btn.classList.add('bg-white', 'text-teal-800');
+        playSound('click');
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'Sonido: NO';
+        btn.classList.remove('bg-white', 'text-teal-800');
+        btn.classList.add('bg-slate-200', 'text-slate-500');
+      }
+    }
+
+    /* =========================================================================
+       5. LECTOR DE VOZ INTEGRADO (Web Speech API - Español)
+       ========================================================================= */
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakText(text) {
+      if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
+      try {
+        stopSpeech();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'es-ES';
+        utterance.rate = 0.96; // Ritmo claro para niños de 8-9 años
+        utterance.pitch = 1.08;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        // Silencioso si no está disponible
+      }
+    }
+
+    function toggleTTS() {
+      playSound('click');
+      state.ttsEnabled = !state.ttsEnabled;
+      const icon = document.getElementById('tts-icon');
+      const label = document.getElementById('tts-label');
+      const btn = document.getElementById('btn-toggle-tts');
+
+      if (state.ttsEnabled) {
+        icon.textContent = '🗣️';
+        label.textContent = 'Voz: SÍ';
+        btn.classList.remove('bg-slate-200', 'text-slate-500');
+        btn.classList.add('bg-white', 'text-teal-800');
+        // Si estamos en medio de una pregunta, leerla ahora
+        if (!document.getElementById('screen-quiz').classList.contains('hidden')) {
+          repeatCurrentReading();
+        }
+      } else {
+        icon.textContent = '🤐';
+        label.textContent = 'Voz: NO';
+        btn.classList.remove('bg-white', 'text-teal-800');
+        btn.classList.add('bg-slate-200', 'text-slate-500');
+        stopSpeech();
+      }
+    }
+
+    function readCurrentQuestionAndOptions() {
+      if (!state.ttsEnabled) return;
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsText = state.currentShuffledOptions
+        .map((opt, idx) => `Opción ${letters[idx]}: ${opt.text}.`)
+        .join(' ');
+      speakText(`${q.question} ... ${optionsText}`);
+    }
+
+    function repeatCurrentReading() {
+      playSound('click');
+      if (!state.ttsEnabled) return;
+      if (state.answered) {
+        const exp = document.getElementById('feedback-explanation').textContent;
+        const title = document.getElementById('feedback-title').textContent;
+        speakText(`${title}. ${exp}`);
+      } else {
+        readCurrentQuestionAndOptions();
+      }
+    }
+
+    /* =========================================================================
+       6. LÓGICA DEL JUEGO Y MEZCLA ALEATORIA
+       ========================================================================= */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame(mode) {
+      playSound('click');
+      stopSpeech();
+      state.mode = mode;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
+      state.streak = 0;
+      state.answered = false;
+
+      if (mode === 'exam') {
+        state.questions = shuffleArray(QUESTION_BANK);
+        document.getElementById('badge-mode').textContent = '🏆 Modo Examen';
+      } else {
+        const filtered = QUESTION_BANK.filter(q => q.topic === mode);
+        state.questions = shuffleArray(filtered);
+        document.getElementById('badge-mode').textContent = `📚 ${filtered[0].topicLabel}`;
+      }
+
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-results').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.remove('hidden');
+      document.getElementById('btn-home').classList.remove('hidden');
+      document.getElementById('btn-repeat-speech').classList.remove('hidden');
+
+      updateScoreUI();
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      state.answered = false;
+      const q = state.questions[state.currentIndex];
+      const total = state.questions.length;
+
+      // Actualizar progreso
+      document.getElementById('q-current').textContent = state.currentIndex + 1;
+      document.getElementById('q-total').textContent = total;
+      const pct = Math.round(((state.currentIndex) / total) * 100);
+      document.getElementById('q-percent').textContent = `${pct}%`;
+      document.getElementById('progress-bar').style.width = `${Math.max(6, pct)}%`;
+
+      // Actualizar personaje guía
+      const charInfo = CHARACTERS[q.character] || CHARACTERS.dora;
+      document.getElementById('guide-avatar').innerHTML = charInfo.svg;
+      document.getElementById('guide-name').textContent = charInfo.name;
+      document.getElementById('guide-speech').textContent = '¡Escucha o lee bien las 4 opciones antes de pulsar!';
+
+      // Actualizar tarjeta de pregunta
+      document.getElementById('question-emoji').textContent = q.emoji;
+      document.getElementById('question-text').textContent = q.question;
+
+      // Preparar opciones mezcladas manteniendo cuál es la correcta
+      const mappedOptions = q.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === q.correct
+      }));
+      state.currentShuffledOptions = shuffleArray(mappedOptions);
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const badgeColors = [
+        'bg-sky-500 text-white',
+        'bg-emerald-500 text-white',
+        'bg-amber-500 text-white',
+        'bg-purple-500 text-white'
+      ];
+
+      const grid = document.getElementById('options-grid');
+      grid.innerHTML = '';
+
+      state.currentShuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-card w-full h-full bg-white border-2 border-slate-300 rounded-2xl p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer';
+        btn.onclick = () => selectAnswer(idx);
+        btn.innerHTML = `
+          <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${badgeColors[idx]} font-title font-bold text-sm sm:text-base flex items-center justify-center shrink-0 shadow-xs">
+            ${letters[idx]}
+          </span>
+          <span class="font-bold text-xs sm:text-base landscape:text-base text-slate-800 leading-snug">
+            ${opt.text}
+          </span>
+        `;
+        grid.appendChild(btn);
+      });
+
+      // Resetear feedback y botones "Siguiente"
+      document.getElementById('feedback-box').classList.add('hidden');
+      const btnNextLand = document.getElementById('btn-next-landscape');
+      btnNextLand.disabled = true;
+      btnNextLand.className = 'btn-game w-full py-3 rounded-xl font-title font-bold text-base bg-slate-300 text-slate-500 cursor-not-allowed transition-all';
+      btnNextLand.textContent = 'Elige una opción 👆';
+
+      // Leer pregunta y opciones en voz alta
+      setTimeout(() => {
+        readCurrentQuestionAndOptions();
+      }, 200);
+    }
+
+    function selectAnswer(selectedIdx) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const q = state.questions[state.currentIndex];
+      const chosen = state.currentShuffledOptions[selectedIdx];
+      const buttons = document.getElementById('options-grid').querySelectorAll('button');
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('cursor-pointer');
+        const opt = state.currentShuffledOptions[idx];
+        if (opt.isCorrect) {
+          btn.classList.add('option-correct');
+        } else if (idx === selectedIdx && !opt.isCorrect) {
+          btn.classList.add('option-wrong');
+        } else {
+          btn.classList.add('option-dimmed');
+        }
+      });
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackExp = document.getElementById('feedback-explanation');
+
+      feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-950', 'bg-rose-50', 'border-rose-400', 'text-rose-950');
+
+      if (chosen.isCorrect) {
+        playSound('correct');
+        state.correctCount++;
+        state.streak++;
+        const bonus = state.streak >= 3 ? 20 : 0;
+        state.score += (100 + bonus);
+
+        feedbackBox.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-950');
+        feedbackIcon.textContent = '🌟';
+        feedbackTitle.textContent = state.streak >= 3 ? `¡Brutal! ¡Racha de ${state.streak}! (+${100 + bonus} pts)` : '¡Respuesta Correcta! (+100 pts)';
+        feedbackExp.textContent = q.explanation;
+        document.getElementById('guide-speech').textContent = '¡Fantástico! ¡Lo sabes súper bien!';
+        speakText(`¡Correcto! ${q.explanation}`);
+      } else {
+        playSound('wrong');
+        state.streak = 0;
+
+        feedbackBox.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+        feedbackIcon.textContent = '💡';
+        feedbackTitle.textContent = '¡Casi! Fíjate en la respuesta verde:';
+        feedbackExp.textContent = q.explanation;
+        document.getElementById('guide-speech').textContent = '¡No pasa nada! Así aprendemos para la próxima.';
+        speakText(`¡Ups, casi! ${q.explanation}`);
+      }
+
+      updateScoreUI();
+
+      // Habilitar botón siguiente en horizontal y actualizar texto si es la última
+      const isLast = state.currentIndex === state.questions.length - 1;
+      const nextLabel = isLast ? 'Ver Resultados 🏆' : 'Siguiente Pregunta ▶';
+
+      document.getElementById('btn-next-portrait').textContent = isLast ? 'Finalizar 🏆' : 'Siguiente ▶';
+
+      const btnNextLand = document.getElementById('btn-next-landscape');
+      btnNextLand.disabled = false;
+      btnNextLand.className = 'btn-game w-full py-3 rounded-xl font-title font-bold text-base bg-teal-600 hover:bg-teal-500 text-white cursor-pointer transition-all';
+      btnNextLand.textContent = nextLabel;
+    }
+
+    function updateScoreUI() {
+      document.getElementById('score-display').textContent = state.score;
+      const streakBadge = document.getElementById('badge-streak');
+      if (state.streak >= 2) {
+        streakBadge.classList.remove('hidden');
+        streakBadge.textContent = `🔥 x${state.streak}`;
+      } else {
+        streakBadge.classList.add('hidden');
+      }
+    }
+
+    function nextQuestion() {
+      playSound('click');
+      stopSpeech();
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      playSound('finish');
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('btn-repeat-speech').classList.add('hidden');
+      document.getElementById('screen-results').classList.remove('hidden');
+
+      const total = state.questions.length;
+      const grade = ((state.correctCount / total) * 10).toFixed(1);
+
+      document.getElementById('stat-correct').textContent = `${state.correctCount}/${total}`;
+      document.getElementById('stat-grade').textContent = grade;
+      document.getElementById('stat-points').textContent = state.score;
+
+      let medal = '🥉';
+      let title = '¡Buen intento! Sigue practicando';
+      if (grade >= 9) {
+        medal = '🏆';
+        title = '¡SOBRESALIENTE! ¡Eres un experto!';
+        launchConfetti();
+      } else if (grade >= 7) {
+        medal = '🥇';
+        title = '¡NOTABLE! ¡Lo has hecho genial!';
+        launchConfetti();
+      } else if (grade >= 5) {
+        medal = '🥈';
+        title = '¡APROBADO! ¡Vas por muy buen camino!';
+      }
+
+      document.getElementById('result-medal').textContent = medal;
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-subtitle').textContent =
+        `Has acertado ${state.correctCount} de ${total} preguntas con una nota de ${grade} sobre 10.`;
+
+      speakText(`${title}. Has acertado ${state.correctCount} de ${total} preguntas. Tu nota final es ${grade} sobre 10.`);
+    }
+
+    function restartSameMode() {
+      startGame(state.mode);
+    }
+
+    function confirmReturnHome() {
+      playSound('click');
+      if (!document.getElementById('screen-quiz').classList.contains('hidden') && state.currentIndex > 0) {
+        document.getElementById('custom-modal').classList.remove('hidden');
+      } else {
+        goHome();
+      }
+    }
+
+    function closeModal() {
+      playSound('click');
+      document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    function goHome() {
+      playSound('click');
+      stopSpeech();
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('screen-results').classList.add('hidden');
+      document.getElementById('btn-home').classList.add('hidden');
+      document.getElementById('btn-repeat-speech').classList.add('hidden');
+      document.getElementById('screen-menu').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       7. EFECTO CONFETI LIGERO EN CANVAS (Para celebrar buenas notas)
+       ========================================================================= */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      const shell = document.getElementById('app-shell');
+      if (!shell) return;
+      confettiCanvas.width = shell.clientWidth;
+      confettiCanvas.height = shell.clientHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfettiCanvas();
+      const colors = ['#facc15', '#22c55e', '#38bdf8', '#f43f5e', '#a855f7'];
+      confettiParticles = Array.from({ length: 65 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 150,
+        r: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2 + Math.random() * 3,
+        vx: -1.5 + Math.random() * 3,
+        rot: Math.random() * 360
+      }));
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      let frames = 0;
+      function animateConfetti() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 4;
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rot * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+          cCtx.restore();
+        });
+        frames++;
+        if (frames < 160) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+      animateConfetti();
+    }
+
+    /* Inicialización al cargar */
+    window.onload = function () {
+      document.getElementById('total-exam-count').textContent = QUESTION_BANK.length;
+      updateOrientationLayout();
+    };
+  </script>
+</body>
+</html>
